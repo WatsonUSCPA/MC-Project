@@ -324,7 +324,7 @@ const ECHeader: React.FC = () => {
                           </div>
                         )}
                         <div style={{ fontSize: '0.95em', color: '#636E72' }}>
-                          {priceNum.toLocaleString()}円 × {item.quantity}個
+                          {priceNum.toLocaleString()}円 × {item.productType === 'fabric' ? `${item.quantity}m` : `${item.quantity}個`}
                         </div>
                       </div>
                       {/* 数量変更・削除ボタン */}
@@ -360,7 +360,7 @@ const ECHeader: React.FC = () => {
                           minWidth: '2em',
                           textAlign: 'center'
                         }}>
-                          {item.quantity}
+                          {item.productType === 'fabric' ? `${item.quantity}m` : item.quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(item.managementNumber, item.quantity + 1)}

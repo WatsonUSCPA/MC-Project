@@ -422,13 +422,13 @@ const GalleryDetail: React.FC = () => {
                 ))}
                 {fabricPicks.length > 0 && (
                   <>
-                    <p className="rsb-lead">このレシピにおすすめの生地（50cm）</p>
+                    <p className="rsb-lead">このレシピにおすすめの生地（1m単位）</p>
                     <div className="rsb-fabrics">
                       {fabricPicks.map((p) => (
                         <div key={p.managementNumber} className="rsb-fabric">
                           <img src={thumbUrl(p.imageUrl, 320)} alt={p.name} loading="lazy" decoding="async" width={160} height={160} />
                           <span className="rsb-fabric-name">{p.name}</span>
-                          <span className="rsb-fabric-price">¥{Number(p.price).toLocaleString()}</span>
+                          <span className="rsb-fabric-price">¥{Number(p.price).toLocaleString()}/1m</span>
                           <button type="button" className="rsb-add" onClick={() => handleAddFabric(p)}>
                             {addedId === p.managementNumber ? '✓ 追加しました' : 'カートに入れる'}
                           </button>

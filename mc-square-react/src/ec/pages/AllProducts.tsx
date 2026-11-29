@@ -65,7 +65,7 @@ const AllProducts: React.FC = () => {
 
   // カートに商品を追加
   const handleAddToCart = (product: Product) => {
-    // 生地商品として追加（50cm商品は自動的に生地として認識される）
+    // 生地商品として追加（1m単位）
     const productWithType = {
       ...product,
       productType: 'fabric' as const,
@@ -205,15 +205,15 @@ const AllProducts: React.FC = () => {
                         1個のみ
                       </span>
                     ) : (
-                      // 布などの他の商品は従来通り数量変更可能
+                      // 生地は1つ=1m。数量の増減幅は1のまま（価格計算は変更しない）
                       <>
                         <button onClick={() => handleChangeQuantity(item.managementNumber, -1)} style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #ccc', background: '#fafafa', color: '#333', fontWeight: 700, fontSize: '1em', cursor: 'pointer' }}>−</button>
-                        <span>{item.quantity}</span>
+                        <span>{item.productType === 'fabric' ? `${item.quantity}m` : item.quantity}</span>
                         <button onClick={() => handleChangeQuantity(item.managementNumber, 1)} style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #ccc', background: '#fafafa', color: '#333', fontWeight: 700, fontSize: '1em', cursor: 'pointer' }}>＋</button>
                       </>
                     )}
                   </div>
-                  <div style={{ fontSize: '0.98em', color: '#888' }}>単価: {Number(String(item.price).replace(/[^\d.]/g, '')).toLocaleString()}円</div>
+                  <div style={{ fontSize: '0.98em', color: '#888' }}>単価: {Number(String(item.price).replace(/[^\d.]/g, '')).toLocaleString()}円{item.productType === 'fabric' ? '/1m' : ''}</div>
                 </div>
                 <button onClick={() => handleRemove(item.managementNumber)} style={{ background: '#ff6b6b', color: '#fff', border: 'none', borderRadius: 6, padding: '0.4em 0.8em', fontWeight: 700, fontSize: '0.95em', cursor: 'pointer', marginLeft: 4 }}>削除</button>
               </li>
@@ -272,7 +272,7 @@ const AllProducts: React.FC = () => {
         <h3 style={{ color: 'var(--color-primary)', fontSize: '1.2rem', marginBottom: '1rem', fontWeight: 600 }}>商品について</h3>
         <div style={{ fontSize: '1rem', lineHeight: '1.6', color: '#495057' }}>
           <p style={{ marginBottom: '0.8rem' }}>
-            <strong>サイズ：</strong>すべての商品は50cm四方の単価で販売されています。
+            <strong>サイズ：</strong>すべての商品は1m単位の単価で販売されています。
           </p>
           <p style={{ marginBottom: '0' }}>
             <strong>販売方法：</strong>同じ柄の商品を複数購入された場合、生地は切られずにまとまった状態でお届けいたします。
@@ -330,7 +330,7 @@ const AllProducts: React.FC = () => {
           let priceText = '';
           if (product.price) {
             const priceNum = Number(String(product.price).replace(/[^\d.]/g, ''));
-            priceText = priceNum.toLocaleString() + '円（税込）';
+            priceText = priceNum.toLocaleString() + '円（税込）/1m';
           }
           return (
             <div key={product.managementNumber} className="inventory-card" style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 16px rgba(255, 159, 124, 0.10)', border: '1px solid #FFD4C4', width: 320, padding: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

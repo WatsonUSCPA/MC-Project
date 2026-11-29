@@ -183,7 +183,7 @@ async function buildLineItems(requested, siteUrl) {
           currency: 'jpy',
           product_data: {
             name: String(p.name || it.id).slice(0, 250),
-            description: p.description ? String(p.description).slice(0, 500) : `管理番号: ${it.id}`,
+            description: `${p.description ? String(p.description).slice(0, 480) : `管理番号: ${it.id}`}（1m単位）`,
             metadata: { managementNumber: it.id, productType: 'fabric' },
             images: toAbsoluteImageUrl(p.imageUrl, siteUrl) ? [toAbsoluteImageUrl(p.imageUrl, siteUrl)] : undefined,
           },
