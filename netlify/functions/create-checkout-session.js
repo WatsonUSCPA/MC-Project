@@ -2,6 +2,7 @@
 // セキュリティ方針:
 //  - ブラウザから送られた価格・送料・商品名は一切信用しない
 //  - 受け取るのは「商品ID・種類・数量」のみ。価格はサーバー側で商品データから取得する
+//  - 生地の quantity は 50cm 単位（1=50cm, 2=1m…）。単価はサーバー上の1m価格の半額
 //  - success_url / cancel_url はサイト自身のURL（環境変数）から組み立てる
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
@@ -13,7 +14,7 @@ const CLOVER_PRODUCTS = new Map(require('../lib/clover-products.json').map((p) =
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'link-manager-f4ea8';
 
 const MAX_LINE_ITEMS = 50;      // 1回の注文で扱う商品の種類の上限
-const MAX_FABRIC_QUANTITY = 99; // 生地1種類あたりの数量上限
+const MAX_FABRIC_QUANTITY = 99; // 生地1種類あたりの数量上限（50cm単位、最大49.5m）
 const FREE_KIT_LIMIT = 2;       // 生地を1点以上購入でレシピ2個まで無料（KitsNew.tsx のルール）
 
 // キャンセル時に戻れるページ（これ以外はすべて /all-products）
@@ -49,6 +50,15 @@ const calcShipping = (subtotal) => {
 const parseYen = (value) => {
   const n = Number(String(value ?? '').replace(/[^\d.]/g, ''));
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : NaN;
+};
+
+// 50cm単位の個数を「50cm」「1m」「1m50cm」「2m」… と表示
+const formatFabricLength = (steps) => {
+  const cm = Math.max(0, Math.floor(Number(steps) || 0)) * 50;
+  if (cm < 100) return `${cm}cm`;
+  const meters = Math.floor(cm / 100);
+  const rest = cm % 100;
+  return rest === 0 ? `${meters}m` : `${meters}m${rest}cm`;
 };
 
 // サイト自身のURL（リクエスト内容からは決めない）
@@ -175,16 +185,26 @@ async function buildLineItems(requested, siteUrl) {
     } else if (it.type === 'fabric') {
       const p = fabrics.get(it.id);
       if (!p) return { error: `Product not available: ${it.id}` };
-      const unit = parseYen(p.price);
-      if (!Number.isFinite(unit) || unit <= 0) return { error: `Invalid price for: ${it.id}` };
+      // 価格はクライアントから受け取らず、公開商品データ（GAS）の1m単価のみを使う
+      const pricePer1m = parseYen(p.price);
+      if (!Number.isFinite(pricePer1m) || pricePer1m <= 0) return { error: `Invalid price for: ${it.id}` };
+      if (!Number.isInteger(pricePer1m) || pricePer1m % 2 !== 0) {
+        // 50cm単価が整数円にならない。黙って端数処理せず、決済を止める
+        return {
+          error: `生地「${p.name || it.id}」の1m価格（${pricePer1m}円）が奇数のため、50cm単位に分割できません。価格を偶数円に更新してください。`,
+        };
+      }
+      const unit = pricePer1m / 2; // 50cmあたり（円）
+      const lengthLabel = formatFabricLength(it.quantity);
       subtotal += unit * it.quantity;
+      const baseDesc = p.description ? String(p.description).slice(0, 400) : `管理番号: ${it.id}`;
       lineItems.push({
         price_data: {
           currency: 'jpy',
           product_data: {
-            name: String(p.name || it.id).slice(0, 250),
-            description: `${p.description ? String(p.description).slice(0, 480) : `管理番号: ${it.id}`}（1m単位）`,
-            metadata: { managementNumber: it.id, productType: 'fabric' },
+            name: `${String(p.name || it.id).slice(0, 230)}（${lengthLabel}）`,
+            description: `${baseDesc}（長さ ${lengthLabel}・1mあたり ${pricePer1m}円）`,
+            metadata: { managementNumber: it.id, productType: 'fabric', length: lengthLabel },
             images: toAbsoluteImageUrl(p.imageUrl, siteUrl) ? [toAbsoluteImageUrl(p.imageUrl, siteUrl)] : undefined,
           },
           unit_amount: unit,
