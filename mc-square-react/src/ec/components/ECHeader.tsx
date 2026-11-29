@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import CheckoutNotice from './CheckoutNotice';
+import { FABRIC_MAX_STEPS, formatFabricLength, itemLineTotal, parseYen } from '../fabricLength';
 
 const navItems = [
   { to: '/all-products', icon: '🧵', label: '生地' },
@@ -170,10 +171,7 @@ const ECHeader: React.FC = () => {
   };
 
   // 小計（商品合計）
-  const subtotal = cart.reduce((sum, item) => {
-    const priceNum = Number(String(item.price).replace(/[^\d.]/g, ''));
-    return sum + priceNum * item.quantity;
-  }, 0);
+  const subtotal = cart.reduce((sum, item) => sum + itemLineTotal(item), 0);
   
   // 送料計算
   const calcShipping = (subtotal: number) => {
@@ -282,7 +280,8 @@ const ECHeader: React.FC = () => {
                 }}
               >
                 {cart.map(item => {
-                  const priceNum = Number(String(item.price).replace(/[^\d.]/g, ''));
+                  const priceNum = parseYen(item.price);
+                  const isFabric = item.productType === 'fabric';
                   return (
                     <li key={item.managementNumber} style={{
                       display: 'flex',
@@ -324,7 +323,9 @@ const ECHeader: React.FC = () => {
                           </div>
                         )}
                         <div style={{ fontSize: '0.95em', color: '#636E72' }}>
-                          {priceNum.toLocaleString()}円 × {item.productType === 'fabric' ? `${item.quantity}m` : `${item.quantity}個`}
+                          {isFabric
+                            ? `${priceNum.toLocaleString()}円/1m × ${formatFabricLength(item.quantity)} = ${itemLineTotal(item).toLocaleString()}円`
+                            : `${priceNum.toLocaleString()}円 × ${item.quantity}個`}
                         </div>
                       </div>
                       {/* 数量変更・削除ボタン */}
@@ -357,13 +358,14 @@ const ECHeader: React.FC = () => {
                         <span style={{ 
                           fontWeight: 600, 
                           fontSize: isMobile ? '0.9em' : '1em',
-                          minWidth: '2em',
+                          minWidth: '4.8em',
                           textAlign: 'center'
                         }}>
-                          {item.productType === 'fabric' ? `${item.quantity}m` : item.quantity}
+                          {isFabric ? formatFabricLength(item.quantity) : item.quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(item.managementNumber, item.quantity + 1)}
+                          disabled={isFabric && item.quantity >= FABRIC_MAX_STEPS}
                           style={{
                             background: '#f8f9fa',
                             border: '1px solid #dee2e6',

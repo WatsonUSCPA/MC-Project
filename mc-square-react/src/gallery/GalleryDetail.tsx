@@ -201,8 +201,9 @@ const GalleryDetail: React.FC = () => {
       name: p.name,
       price: String(p.price),
       imageUrl: p.imageUrl,
-      quantity: 1,
+      quantity: 2,
       productType: 'fabric',
+      unit: '50cm',
     });
     setAddedId(p.managementNumber);
     setTimeout(() => setAddedId((cur) => (cur === p.managementNumber ? null : cur)), 2000);
@@ -422,7 +423,7 @@ const GalleryDetail: React.FC = () => {
                 ))}
                 {fabricPicks.length > 0 && (
                   <>
-                    <p className="rsb-lead">このレシピにおすすめの生地（1m単位）</p>
+                    <p className="rsb-lead">このレシピにおすすめの生地（価格は1mあたり）</p>
                     <div className="rsb-fabrics">
                       {fabricPicks.map((p) => (
                         <div key={p.managementNumber} className="rsb-fabric">

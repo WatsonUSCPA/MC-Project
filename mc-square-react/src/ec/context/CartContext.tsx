@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import { FABRIC_MAX_STEPS, itemLineTotal, type FabricUnit } from '../fabricLength';
 
 // 商品型定義
+// 生地の quantity は 50cm 単位の個数（1=50cm, 2=1m, 3=1m50cm…）。unit が '50cm' でそれを示す。
 interface CartItem {
   managementNumber: string;
   name: string;
@@ -9,6 +11,7 @@ interface CartItem {
   description?: string;
   quantity: number;
   productType?: 'fabric' | 'kit' | 'clover';
+  unit?: FabricUnit;
 }
 
 // カートの状態型定義
@@ -25,11 +28,23 @@ type CartAction =
   | { type: 'CLEAR_CART' };
 
 // 初期状態
+const migrateCartItems = (items: CartItem[]): CartItem[] => {
+  if (!Array.isArray(items)) return [];
+  return items.map((item) => {
+    // PR #67 以前のカート: 生地の quantity は 1m 単位。50cm 単位に換算する
+    if (item.productType === 'fabric' && item.unit !== '50cm') {
+      const q = Math.max(1, Number(item.quantity) || 1);
+      return { ...item, quantity: Math.min(FABRIC_MAX_STEPS, q * 2), unit: '50cm' };
+    }
+    return item;
+  });
+};
+
 const getInitialState = (): CartState => {
   try {
     const savedCart = localStorage.getItem('mcSquareCart');
     if (savedCart) {
-      return { items: JSON.parse(savedCart) };
+      return { items: migrateCartItems(JSON.parse(savedCart)) };
     }
   } catch (error) {
     console.error('Failed to load cart from localStorage:', error);
@@ -45,11 +60,17 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existingItem = state.items.find(item => item.managementNumber === action.payload.managementNumber);
+      let payload = action.payload;
+      // 生地で unit 未指定の場合は旧カート互換（quantity は 1m 単位）として 50cm 単位に換算
+      if (payload.productType === 'fabric' && payload.unit !== '50cm') {
+        payload = { ...payload, quantity: Math.max(1, (Number(payload.quantity) || 1) * 2), unit: '50cm' };
+      }
+
+      const existingItem = state.items.find(item => item.managementNumber === payload.managementNumber);
       
       if (existingItem) {
         // キットタイプの場合は追加を許可しない（1個のみ）
-        if (action.payload.productType === 'kit') {
+        if (payload.productType === 'kit') {
           console.log('キットは1個しか購入できません');
           return state; // 既存の状態をそのまま返す
         }
@@ -58,8 +79,8 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         newState = {
           ...state,
           items: state.items.map(item =>
-            item.managementNumber === action.payload.managementNumber
-              ? { ...item, quantity: item.quantity + action.payload.quantity }
+            item.managementNumber === payload.managementNumber
+              ? { ...item, quantity: item.productType === 'fabric' ? Math.min(FABRIC_MAX_STEPS, item.quantity + payload.quantity) : item.quantity + payload.quantity, unit: payload.unit ?? item.unit }
               : item
           )
         };
@@ -67,7 +88,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         // 新しい商品を追加
         newState = {
           ...state,
-          items: [...state.items, action.payload]
+          items: [...state.items, payload]
         };
       }
       break;
@@ -95,12 +116,15 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           )
         };
       } else {
-        // 布などの他の商品は従来通り数量変更可能
+        // 生地は 50cm 単位（最小1=50cm、最大 FABRIC_MAX_STEPS）
+        const nextQty = targetItem && targetItem.productType === 'fabric'
+          ? Math.min(FABRIC_MAX_STEPS, Math.max(1, action.payload.quantity))
+          : action.payload.quantity;
         newState = {
           ...state,
           items: state.items.map(item =>
             item.managementNumber === action.payload.managementNumber
-              ? { ...item, quantity: action.payload.quantity }
+              ? { ...item, quantity: nextQty }
               : item
           )
         };
@@ -188,14 +212,12 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   };
 
   const getTotalItems = () => {
-    return state.items.reduce((total, item) => total + item.quantity, 0);
+    // 生地は長さに関係なく1点として数える（バッジ・「商品数」用）
+    return state.items.reduce((total, item) => total + (item.productType === 'fabric' ? 1 : item.quantity), 0);
   };
 
   const getTotalPrice = () => {
-    return state.items.reduce((total, item) => {
-      const priceNum = Number(String(item.price).replace(/[^\d.]/g, ''));
-      return total + (priceNum * item.quantity);
-    }, 0);
+    return state.items.reduce((total, item) => total + itemLineTotal(item), 0);
   };
 
   const isCartEmpty = () => {
