@@ -1,7 +1,7 @@
 {
- "generatedAt": "2026-11-26T16:59:58.531Z",
+ "generatedAt": "2026-12-04T16:51:54.968Z",
  "source": "local",
- "recipeCount": 1203,
+ "recipeCount": 1206,
  "products": {
   "36-191": {
    "image": "https://clover.co.jp/wp-content/uploads/2024/02/36191_01_2023.jpg",
@@ -1285,6 +1285,10 @@
    "image": "https://clover.co.jp/wp-content/uploads/2019/05/57413_01.jpg",
    "recipes": [
     {
+     "id": "17KZMUXsalAQPzdV9IVo",
+     "title": "フリーステッチングニードルで作る ひつじのチャーム＜S＞"
+    },
+    {
      "id": "3NhwBPiLuQcmh7hF3tD7",
      "title": "フリーステッチングニードルで作るデコかご 星のアップリケ"
     },
@@ -1387,6 +1391,10 @@
     {
      "id": "QyDInzkBENGCGfqCBbQE",
      "title": "フリーステッチングニードルで作るデコかご トライアングルフラッグ"
+    },
+    {
+     "id": "TtMhbhUhqntObFsR9nzD",
+     "title": "フリーステッチングニードルで作る オカメインコのチャーム"
     },
     {
      "id": "TXd03OYBfb1xAwi3sMTt",
@@ -4168,6 +4176,10 @@
     {
      "id": "pBB9KvZwmDA3QLFSTXTT",
      "title": "パンチニードルで作る 刺しゅうフレームの壁飾り＜フラワー・ハウス＞"
+    },
+    {
+     "id": "pqKIUDdszxJNRu96TvkP",
+     "title": "パンチニードルで作る ひつじのチャーム＜L＞"
     },
     {
      "id": "w4476DNwd1yWKkMQI203",
